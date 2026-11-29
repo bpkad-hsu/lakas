@@ -36,8 +36,13 @@
     if (F[f]) return F[f];
     var i = document.createElement('iframe'); i.title = H[f][1]; i.setAttribute('allow', 'clipboard-write; fullscreen');
     i.onload = function(){ siap[f] = 1; if (aktif === f) muat.style.display = 'none'; };
-    i.src = EXEC + '?halaman=' + H[f][0]; document.body.appendChild(i); F[f] = i; return i;
+    i.src = EXEC + '?halaman=' + H[f][0]; document.body.appendChild(i); F[f] = i;
+    setTimeout(function(){ if (!siap[f]) { siap[f] = 1; if (aktif === f) muat.style.display = 'none'; } }, 8000);   // jaga-jaga: tulisan Memuat tidak boleh menutupi halaman lebih dari 8 detik
+    return i;
   }
+  /* halaman Apps Script ada di dalam bingkai Google (bersarang), jadi pesan dikirim ke semua bingkai di dalamnya */
+  function kirim(w, m, d){ try { w.postMessage(m, '*'); } catch (e) {} if ((d || 0) > 3) return; try { for (var j = 0; j < w.frames.length; j++) kirim(w.frames[j], m, (d || 0) + 1); } catch (e) {} }
+  function milik(src){ for (var k in F) { var w = src; for (var n = 0; n < 5 && w; n++) { if (w === F[k].contentWindow) return k; try { if (w === w.parent) break; w = w.parent; } catch (e) { break; } } } return ''; }
   function tampil(f, simpan, x){
     if (!H[f]) return false;
     var i = buat(f); aktif = f;
@@ -45,12 +50,13 @@
     document.title = H[f][1]; document.getElementById('muatT').textContent = H[f][2];
     muat.style.display = siap[f] ? 'none' : 'flex';
     if (simpan) try { history.pushState({ f: f }, '', f); } catch (e) {}
-    if (siap[f]) try { i.contentWindow.postMessage({ lakasTampil: 1, adm: !!(x && x.adm) }, '*'); } catch (e) {}
+    if (siap[f]) kirim(i.contentWindow, { lakasTampil: 1, adm: !!(x && x.adm) });
     try { i.focus(); } catch (e) {}
     return true;
   }
   window.addEventListener('message', function(e){
     var d = e.data || {};
+    var k = milik(e.source); if (k && !siap[k]) { siap[k] = 1; if (aktif === k) muat.style.display = 'none'; }
     if (d.lakasPindah && tampil(nama(d.lakasPindah), true, d)) { try { e.source.postMessage({ lakasOk: 1 }, '*'); } catch (x) {} }
     if (d.lakasMenu && d.lakasMenu.forEach) setTimeout(function(){ d.lakasMenu.forEach(function(h){ if (H[h]) buat(h); }); }, 2500);
   });
