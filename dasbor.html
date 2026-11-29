@@ -58,6 +58,7 @@
     var d = e.data || {};
     var k = milik(e.source); if (k && !siap[k]) { siap[k] = 1; if (aktif === k) muat.style.display = 'none'; }
     if (d.lakasPindah && tampil(nama(d.lakasPindah), true, d)) { try { e.source.postMessage({ lakasOk: 1 }, '*'); } catch (x) {} }
+    if (d.lakasMuatUlang) { var u = milik(e.source); if (u) { siap[u] = 0; F[u].src = EXEC + '?halaman=' + H[u][0] + '&t=' + Date.now(); if (aktif === u) muat.style.display = 'flex'; setTimeout(function(){ if (!siap[u]) { siap[u] = 1; if (aktif === u) muat.style.display = 'none'; } }, 8000); } }   // akun berganti di menu lain
     if (d.lakasMenu && d.lakasMenu.forEach) setTimeout(function(){ d.lakasMenu.forEach(function(h){ if (H[h]) buat(h); }); }, 2500);
   });
   window.addEventListener('popstate', function(){ tampil(nama(location.pathname), false); });
