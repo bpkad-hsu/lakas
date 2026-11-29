@@ -5,13 +5,58 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1D5C4D">
 <title>Input Berkas SP2D - BPKAD Kab. HSU</title>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <style>
-  html,body{margin:0;height:100%;background:#F4F7F5}
-  iframe{border:0;width:100%;height:100%;display:block}
+  html,body{margin:0;height:100%;background:#F4F7F5;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  iframe{border:0;width:100%;height:100%;display:block;position:absolute;inset:0;visibility:hidden}
+  iframe.on{visibility:visible}
+  #muat{position:absolute;inset:0;display:flex;z-index:5;background:#F4F7F5}
+  #muat .sb{width:230px;background:linear-gradient(180deg,#1D5C4D,#17493d);flex:none}
+  #muat .isi{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#3d5a52;font-size:15px;font-weight:600}
+  #muat .pt{width:38px;height:38px;border:4px solid #d6e4de;border-top-color:#1D5C4D;border-radius:50%;animation:p 0.8s linear infinite}
+  @keyframes p{to{transform:rotate(360deg)}}
+  @media(max-width:700px){#muat .sb{display:none}}
 </style>
 </head>
 <body>
-<iframe title="Input Berkas SP2D" allow="clipboard-write; fullscreen" src="https://script.google.com/macros/s/AKfycbzdya4uNM1fF3fuUkBlxuAFVOqe4ADlu0VUTSeF9OgrZmu0QuJY8NTuNDsr9DV6Ds8mlg/exec?halaman=input"></iframe>
+<div id="muat"><div class="sb"></div><div class="isi"><div class="pt"></div><div id="muatT">Memuat...</div></div></div>
 <noscript>Aktifkan JavaScript untuk memakai halaman ini.</noscript>
+<script>
+/* LAKAS CAIR v119: pindah menu tanpa memuat ulang. Halaman Input, Dasbor dan Unggah disimpan di sini;
+   yang sudah pernah dibuka langsung tampil lagi, dan menu lain dimuat diam-diam di belakang. */
+(function(){
+  var EXEC = 'https://script.google.com/macros/s/AKfycbzdya4uNM1fF3fuUkBlxuAFVOqe4ADlu0VUTSeF9OgrZmu0QuJY8NTuNDsr9DV6Ds8mlg/exec';
+  var H = { 'input.html': ['input', 'Input Berkas SP2D - BPKAD Kab. HSU', 'Memuat Input & Proses...'],
+            'dasbor.html': ['dasbor', 'Dashboard LAKAS CAIR - BPKAD Kab. HSU', 'Memuat Dasbor...'],
+            'unggah.html': ['unggah', 'Unggah Belanja Daerah - BPKAD Kab. HSU', 'Memuat Unggah Belanja...'] };
+  var F = {}, siap = {}, aktif = '', muat = document.getElementById('muat');
+  function nama(p){ var f = String(p || '').split('?')[0].split('#')[0].split('/').pop() || ''; if (f && !/\.html$/.test(f)) f += '.html'; return H[f] ? f : 'input.html'; }
+  function buat(f){
+    if (F[f]) return F[f];
+    var i = document.createElement('iframe'); i.title = H[f][1]; i.setAttribute('allow', 'clipboard-write; fullscreen');
+    i.onload = function(){ siap[f] = 1; if (aktif === f) muat.style.display = 'none'; };
+    i.src = EXEC + '?halaman=' + H[f][0]; document.body.appendChild(i); F[f] = i; return i;
+  }
+  function tampil(f, simpan, x){
+    if (!H[f]) return false;
+    var i = buat(f); aktif = f;
+    for (var k in F) F[k].className = k === f ? 'on' : '';
+    document.title = H[f][1]; document.getElementById('muatT').textContent = H[f][2];
+    muat.style.display = siap[f] ? 'none' : 'flex';
+    if (simpan) try { history.pushState({ f: f }, '', f); } catch (e) {}
+    if (siap[f]) try { i.contentWindow.postMessage({ lakasTampil: 1, adm: !!(x && x.adm) }, '*'); } catch (e) {}
+    try { i.focus(); } catch (e) {}
+    return true;
+  }
+  window.addEventListener('message', function(e){
+    var d = e.data || {};
+    if (d.lakasPindah && tampil(nama(d.lakasPindah), true, d)) { try { e.source.postMessage({ lakasOk: 1 }, '*'); } catch (x) {} }
+    if (d.lakasMenu && d.lakasMenu.forEach) setTimeout(function(){ d.lakasMenu.forEach(function(h){ if (H[h]) buat(h); }); }, 2500);
+  });
+  window.addEventListener('popstate', function(){ tampil(nama(location.pathname), false); });
+  tampil(nama(location.pathname), false);
+})();
+</script>
 </body>
 </html>
