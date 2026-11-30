@@ -61,6 +61,27 @@
     // Tampilan baru tersedia: muat ulang bingkai isi sekali (layar penuh tetap)
     if (ev.data.lakasTv === 'baru' && !muatBaru) { muatBaru = true; terakhir = Date.now(); f.src = SUMBER; setTimeout(function(){ muatBaru = false; }, 10 * 60 * 1000); }
   });
+  /* v120: di HP tombol Layar penuh & Putar ada di halaman isi; perintahnya dijalankan di sini */
+  function kirimHp(w, o, dlm){ try { w.postMessage(o, '*'); } catch (e) {} if ((dlm || 0) > 4) return; try { for (var i = 0; i < w.length; i++) kirimHp(w[i], o, (dlm || 0) + 1); } catch (e) {} }
+  function bisaPenuh(){ return !!(de.requestFullscreen || de.webkitRequestFullscreen) && document.fullscreenEnabled !== false; }
+  function balasHp(){ kirimHp(f.contentWindow, { lakasHpPenuh: sedangPenuh() ? 'ya' : 'tidak', bisa: bisaPenuh() }, 0); }
+  function janji(x){ return (x && x.then) ? x : { then: function(ok){ ok(); return { catch: function(){} }; } }; }
+  function mintaPenuh(){ var fn = de.requestFullscreen || de.webkitRequestFullscreen; if (!fn) return janji(null); try { return janji(fn.call(de, { navigationUI: 'hide' })); } catch (e) { return janji(null); } }
+  function putar(){
+    var o = screen.orientation; if (!o || !o.lock) return;
+    var ke = String(o.type || '').indexOf('portrait') === 0 ? 'landscape' : 'portrait';
+    var kunci = function(){ try { var x = o.lock(ke); if (x && x.catch) x.catch(function(){}); } catch (e) {} };
+    if (sedangPenuh()) kunci(); else mintaPenuh().then(kunci).catch(function(){});
+  }
+  window.addEventListener('message', function(ev){
+    var d = ev.data || {}; if (!d.lakasHp) return;
+    if (d.lakasHp === 'tanya') balasHp();
+    else if (d.lakasHp === 'penuh') { if (sedangPenuh()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} } else mintaPenuh().catch(function(){}); }
+    else if (d.lakasHp === 'putar') putar();
+  });
+  document.addEventListener('fullscreenchange', balasHp);
+  document.addEventListener('webkitfullscreenchange', balasHp);
+  f.addEventListener('load', function(){ setTimeout(balasHp, 1500); });
   setInterval(function(){
     if (Date.now() - terakhir > (HP ? 12 : 5) * 60 * 1000 && navigator.onLine !== false) { terakhir = Date.now(); f.src = SUMBER; }
   }, 30000);
