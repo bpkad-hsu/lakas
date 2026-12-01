@@ -20,6 +20,8 @@
   /* v120: Layar Belanja Daerah (giliran Info TV) dibuka langsung di halaman ini, sama seperti alamat /lakas/belanja */
   #bel{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:3;opacity:0;pointer-events:none;transition:opacity .6s;background:#EEF3F0}
   #bel.tampak{opacity:1}
+  /* v122: di HP tidak ada lapisan "klik untuk layar penuh", halaman bisa digeser dan diperbesar */
+  html.hp #tutup,html.hp #pesan{display:none!important}
 </style>
 </head>
 <body>
@@ -29,6 +31,9 @@
 <noscript>Aktifkan JavaScript untuk memakai halaman ini.</noscript>
 <script>
   // Browser tidak mengizinkan layar penuh otomatis: perlu satu tekan (OK remote, Enter, atau klik).
+  // v122: HP dikenali dari layar sentuh kecil
+  var HP = (function(){ try { var c = (window.matchMedia && matchMedia('(pointer:coarse)').matches) || navigator.maxTouchPoints > 0, s = Math.min(screen.width, screen.height); return (c && s <= 820) || (window.innerWidth <= 760 && window.innerHeight > window.innerWidth); } catch (e) { return false; } })();
+  if (HP) document.documentElement.className += ' hp';
   var de = document.documentElement, tutup = document.getElementById('tutup'), pesan = document.getElementById('pesan');
   function sedangPenuh(){ return !!(document.fullscreenElement || document.webkitFullscreenElement); }
   function penuh(){
@@ -88,8 +93,29 @@
       clearTimeout(belT); belT = setTimeout(function(){ if (bel) bel.className = ''; }, lama * 1000);
     }
   }
+  /* v122: di HP tombol Layar penuh & Putar ada di halaman isi; perintahnya dijalankan di sini */
+  function kirimHp(w, o, dlm){ try { w.postMessage(o, '*'); } catch (e) {} if ((dlm || 0) > 4) return; try { for (var i = 0; i < w.length; i++) kirimHp(w[i], o, (dlm || 0) + 1); } catch (e) {} }
+  function bisaPenuh(){ return !!(de.requestFullscreen || de.webkitRequestFullscreen) && document.fullscreenEnabled !== false; }
+  function balasHp(){ kirimHp(f.contentWindow, { lakasHpPenuh: sedangPenuh() ? 'ya' : 'tidak', bisa: bisaPenuh() }, 0); }
+  function janji(x){ return (x && x.then) ? x : { then: function(ok){ ok(); return { catch: function(){} }; } }; }
+  function mintaPenuh(){ var fn = de.requestFullscreen || de.webkitRequestFullscreen; if (!fn) return janji(null); try { return janji(fn.call(de, { navigationUI: 'hide' })); } catch (e) { return janji(null); } }
+  function putar(){
+    var o = screen.orientation; if (!o || !o.lock) return;
+    var ke = String(o.type || '').indexOf('portrait') === 0 ? 'landscape' : 'portrait';
+    var kunci = function(){ try { var x = o.lock(ke); if (x && x.catch) x.catch(function(){}); } catch (e) {} };
+    if (sedangPenuh()) kunci(); else mintaPenuh().then(kunci).catch(function(){});
+  }
+  window.addEventListener('message', function(ev){
+    var d = ev.data || {}; if (!d.lakasHp) return;
+    if (d.lakasHp === 'tanya') balasHp();
+    else if (d.lakasHp === 'penuh') { if (sedangPenuh()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} } else mintaPenuh().catch(function(){}); }
+    else if (d.lakasHp === 'putar') putar();
+  });
+  document.addEventListener('fullscreenchange', balasHp);
+  document.addEventListener('webkitfullscreenchange', balasHp);
+  f.addEventListener('load', function(){ setTimeout(balasHp, 1500); });
   setInterval(function(){
-    if (Date.now() - terakhir > 5 * 60 * 1000 && navigator.onLine !== false) { terakhir = Date.now(); f.src = SUMBER; }
+    if (Date.now() - terakhir > (HP ? 12 : 5) * 60 * 1000 && navigator.onLine !== false) { terakhir = Date.now(); f.src = SUMBER; }
   }, 30000);
 </script>
 </body>
